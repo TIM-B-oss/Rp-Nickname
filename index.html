@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RP Nickname Checker</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: { darkBg: '#050505', darkCard: '#121214' }
+                }
+            }
+        }
+    </script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; transition: background-color 0.3s, color 0.3s; }
+        html.dark body { background-color: #050505; color: white; }
+        
+        /* Стили для модалки */
+        #faqModal { transition: opacity 0.2s ease-in-out; }
+        .modal-content { transition: transform 0.2s ease-in-out; }
+        body.modal-open { overflow: hidden; }
+    </style>
+</head>
+
+<body class="bg-white text-[#1c1c1e] min-h-screen flex flex-col relative overflow-x-hidden">
+
+    <!-- Кнопка темы -->
+    <div onclick="toggleTheme()" class="absolute top-6 right-8 cursor-pointer text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:hover:text-white transition p-2 z-10">
+        <i id="themeIcon" class="fa-solid fa-moon text-xl"></i>
+    </div>
+
+    <main class="flex-grow flex flex-col items-center justify-center p-4">
+        
+        <div class="mb-6 rounded-2xl w-[68px] h-[68px] flex items-center justify-center border border-gray-100 bg-white shadow-sm dark:bg-[#18181b] dark:border-gray-800 transition-colors">
+            <i class="fa-solid fa-shield-halved text-2xl text-black dark:text-white"></i>
+        </div>
+
+        <h1 class="text-[34px] font-bold mb-2 tracking-tight text-center text-black dark:text-white">RP NICKNAME</h1>
+        <p class="text-gray-500 mb-8 text-[15px] font-medium text-center dark:text-gray-400">Проверьте свой ник на соответствие RP правилам</p>
+
+        <!-- Карточка -->
+        <div class="bg-white border border-gray-100 w-full max-w-[500px] p-6 rounded-2xl shadow-[0_20px_60px_-10px_rgba(0,0,0,0.08)] dark:bg-darkCard dark:border-gray-800 dark:shadow-none transition-colors">
+            
+            <div class="flex gap-3 mb-4">
+                <div class="relative flex-grow">
+                    <input type="text" id="nicknameInput" placeholder="Пример: Fernando_Namikazze" 
+                        class="w-full bg-[#F9FAFB] border border-gray-200 text-gray-700 text-[15px] rounded-lg px-4 py-3 outline-none focus:border-gray-400 focus:bg-white transition font-mono dark:bg-[#09090b] dark:border-gray-700 dark:text-gray-200 dark:focus:border-gray-500">
+                    <button id="clearBtn" onclick="clearInput()" class="hidden absolute right-3 top-3.5 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"><i class="fa-solid fa-xmark"></i></button>
+                </div>
+                <button onclick="generateRandomNick()" class="w-[50px] flex-shrink-0 flex items-center justify-center border border-gray-200 rounded-lg text-gray-600 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-400 dark:hover:bg-[#27272a] transition"><i class="fa-solid fa-dice text-lg"></i></button>
+                <button onclick="copyToClipboard()" class="w-[50px] flex-shrink-0 flex items-center justify-center border border-gray-200 rounded-lg text-gray-600 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-400 dark:hover:bg-[#27272a] transition"><i class="fa-regular fa-copy text-lg"></i></button>
+            </div>
+
+            <button onclick="checkNickname()" class="w-full bg-[#1c1c1e] hover:bg-black text-white font-semibold py-3.5 rounded-lg transition duration-200 mb-2 shadow-lg dark:bg-white dark:text-black dark:hover:bg-gray-200">Проверить</button>
+
+            <!-- БЛОК ОШИБКИ (Список всех ошибок) -->
+            <div id="errorBox" class="hidden mt-4 bg-[#FFF5F5] border border-red-100 rounded-xl p-5 text-left dark:bg-red-900/10 dark:border-red-900/30">
+                <div class="flex items-center gap-3 mb-2">
+                    <div class="w-6 h-6 rounded-full bg-[#F23051] flex items-center justify-center flex-shrink-0">
+                        <i class="fa-solid fa-xmark text-white text-xs"></i>
+                    </div>
+                    <h3 class="font-bold text-[#C53030] text-[15px] dark:text-red-400">Ник не подходит</h3>
+                </div>
+                
+                <p class="text-xs text-[#C53030] mb-2 ml-9 font-medium dark:text-red-500">Найдены следующие ошибки:</p>
+                
+                <!-- Список ошибок -->
+                <ul id="errorList" class="list-disc list-outside text-[13px] text-[#C53030] space-y-1 mb-5 ml-12 dark:text-red-400">
+                </ul>
+
+                <p class="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-2 ml-9">РЕКОМЕНДУЕМ ИСПРАВИТЬ:</p>
+                <div id="suggestionBox" class="flex flex-wrap gap-2 ml-9">
+                    <!-- Кнопки добавятся тут -->
+                </div>
+            </div>
+
+            <!-- БЛОК УСПЕХА -->
+            <div id="successBox" class="hidden mt-4 bg-green-50 border border-green-100 rounded-xl p-4 text-center dark:bg-green-900/10 dark:border-green-900/30">
+                <p class="text-green-700 font-semibold text-sm dark:text-green-400">✅ Никнейм соответствует правилам!</p>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- Футер и FAQ -->
+    <footer onclick="openModal()" class="py-10 text-center flex items-center justify-center gap-2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition cursor-pointer text-sm select-none">
+        <i class="fa-regular fa-circle-question"></i>
+        <span>F.A.Q. / Как это работает</span>
+    </footer>
+
+    <!-- MODAL FAQ (Возвращено) -->
+    <div id="faqModal" class="fixed inset-0 bg-black/50 z-50 hidden flex items-center justify-center opacity-0 backdrop-blur-sm p-4">
+        <div class="modal-content bg-white w-full max-w-lg rounded-2xl shadow-2xl p-6 relative transform scale-95 dark:bg-[#18181b] dark:text-gray-100">
+            <div class="flex justify-between items-start mb-4">
+                <div>
+                    <h2 class="text-xl font-bold mb-1 text-black dark:text-white">Частые вопросы</h2>
+                    <p class="text-sm text-gray-500 dark:text-gray-400">Правила составления RP ников.</p>
+                </div>
+                <button onclick="closeModal()" class="text-gray-400 hover:text-black dark:hover:text-white"><i class="fa-solid fa-xmark text-xl"></i></button>
+            </div>
+            <div class="space-y-4">
+                <p class="text-sm text-gray-600 dark:text-gray-400">RP ник — это имя в формате <b>Имя_Фамилия</b>. Пример: <i>John_Wick</i>.</p>
+                <ul class="list-disc list-inside text-sm text-gray-600 dark:text-gray-400">
+                    <li>Только английские буквы.</li>
+                    <li>Первая буква заглавная.</li>
+                    <li>Обязательно нижнее подчеркивание "_".</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <!-- JS ЛОГИКА -->
+    <script>
+        const input = document.getElementById('nicknameInput');
+        const errorBox = document.getElementById('errorBox');
+        const errorList = document.getElementById('errorList');
+        const suggestionBox = document.getElementById('suggestionBox');
+        const successBox = document.getElementById('successBox');
+        const clearBtn = document.getElementById('clearBtn');
+        const themeIcon = document.getElementById('themeIcon');
+        const html = document.documentElement;
+        
+        const firstNames = ["John", "Alex", "David", "Marcus", "Vito", "Anna", "Eva"];
+        const lastNames = ["Doe", "Smith", "Mason", "Scaletta", "Brown", "Wick"];
+
+        function toggleTheme() {
+            if (html.classList.contains('dark')) {
+                html.classList.remove('dark');
+                themeIcon.classList.replace('fa-sun', 'fa-moon');
+            } else {
+                html.classList.add('dark');
+                themeIcon.classList.replace('fa-moon', 'fa-sun');
+            }
+        }
+
+        input.addEventListener('input', () => {
+            clearBtn.classList.toggle('hidden', input.value.length === 0);
+            errorBox.classList.add('hidden');
+            successBox.classList.add('hidden');
+        });
+
+        function clearInput() {
+            input.value = '';
+            input.focus();
+            clearBtn.classList.add('hidden');
+            errorBox.classList.add('hidden');
+            successBox.classList.add('hidden');
+        }
+
+        function checkNickname() {
+            const nick = input.value.trim();
+            const errors = []; // Сюда собираем ВСЕ ошибки
+
+            // 1. Проверка на нижнее подчеркивание
+            if (!nick.includes('_')) {
+                errors.push("Ник должен содержать нижнее подчеркивание (Имя_Фамилия).");
+            }
+
+            // 2. Проверка фамилии (если нет _ или после него пусто/мало букв)
+            const parts = nick.split('_');
+            if (parts.length < 2 || (parts[1] && parts[1].length < 2)) {
+                errors.push("Фамилия слишком короткая (минимум 2 буквы).");
+            }
+
+            // 3. Проверка на английские буквы (разрешаем буквы и _)
+            if (!/^[a-zA-Z_]+$/.test(nick)) {
+                errors.push("Имя должно состоять только из английских букв.");
+            }
+
+            // 4. Проверка на большую букву (в начале)
+            if (nick.length > 0 && /^[a-z]/.test(nick)) {
+                errors.push("Имя должно начинаться с большой буквы.");
+            }
+
+            // Сброс интерфейса
+            errorBox.classList.add('hidden');
+            successBox.classList.add('hidden');
+            errorList.innerHTML = '';
+            suggestionBox.innerHTML = '';
+
+            // Если ошибок нет (и длина нормальная)
+            if (errors.length === 0 && nick.length >= 5) {
+                successBox.classList.remove('hidden');
+            } else {
+                // ПОКАЗЫВАЕМ ОШИБКИ
+                errorBox.classList.remove('hidden');
+                
+                // Выводим каждую ошибку в список
+                errors.forEach(err => {
+                    const li = document.createElement('li');
+                    li.textContent = err;
+                    errorList.appendChild(li);
+                });
+
+                // Генерируем кнопки "Рекомендуем исправить"
+                // 1. Пытаемся исправить введенное
+                let cleanText = nick.replace(/[^a-zA-Z]/g, ''); // убираем мусор
+                if(cleanText.length < 2) cleanText = "Player";
+                
+                // Вариант 1: Имя + Doe
+                const fix1 = cleanText.charAt(0).toUpperCase() + cleanText.slice(1).toLowerCase() + "_Doe";
+                // Вариант 2: Рандом
+                const fix2 = firstNames[Math.floor(Math.random()*firstNames.length)] + "_" + lastNames[Math.floor(Math.random()*lastNames.length)];
+
+                createSuggestionBtn(fix1);
+                createSuggestionBtn(fix2);
+            }
+        }
+
+        function createSuggestionBtn(text) {
+            const btn = document.createElement('button');
+            btn.className = "px-3 py-1.5 bg-white border border-gray-200 shadow-sm rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-50 hover:border-gray-300 transition dark:bg-[#1f1f22] dark:border-gray-700 dark:text-gray-300 dark:hover:bg-[#27272a] flex items-center gap-2";
+            btn.innerHTML = `<span>${text}</span><i class="fa-regular fa-clone text-gray-400 text-xs"></i>`;
+            btn.onclick = () => {
+                input.value = text;
+                checkNickname(); // Перепроверить сразу
+            };
+            suggestionBox.appendChild(btn);
+        }
+
+        function generateRandomNick() {
+            input.value = firstNames[Math.floor(Math.random()*firstNames.length)] + "_" + lastNames[Math.floor(Math.random()*lastNames.length)];
+            clearBtn.classList.remove('hidden');
+            errorBox.classList.add('hidden');
+            successBox.classList.add('hidden');
+        }
+
+        function copyToClipboard() {
+            if(input.value) navigator.clipboard.writeText(input.value);
+        }
+
+        // Логика Модалки
+        const modal = document.getElementById('faqModal');
+        const modalContent = modal.querySelector('.modal-content');
+        function openModal() {
+            modal.classList.remove('hidden');
+            document.body.classList.add('modal-open');
+            setTimeout(() => { modal.classList.remove('opacity-0'); modalContent.classList.remove('scale-95'); modalContent.classList.add('scale-100'); }, 10);
+        }
+        function closeModal() {
+            modal.classList.add('opacity-0'); modalContent.classList.remove('scale-100'); modalContent.classList.add('scale-95'); document.body.classList.remove('modal-open');
+            setTimeout(() => modal.classList.add('hidden'), 200);
+        }
+        modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
+
+        input.addEventListener("keypress", (e) => { if (e.key === "Enter") checkNickname(); });
+    </script>
+</body>
+</html>
